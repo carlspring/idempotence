@@ -1,10 +1,11 @@
-name: Deploy MkDocs site to Netlify on PR
+name: Deploy Docs Site to Netlify on PR
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
-      - 'docs/**/**'
+      - 'docs/**'
+      - '.github/workflows/deploy-docs-pr.yaml'
 
 permissions:
   contents: read
@@ -20,7 +21,7 @@ jobs:
 
       - name: Build docs
         working-directory: docs
-        run: docker compose run build
+        run: docker compose run --rm build
 
       - name: Install Netlify CLI
         run: npm install -g netlify-cli
@@ -32,7 +33,7 @@ jobs:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
         run: |
-          netlify deploy --dir=site --message="Deploy from GitHub Actions" --alias="pr-${{ github.event.number }}" --site=$NETLIFY_SITE_ID --json > deploy.json
+          netlify deploy --no-build --dir=site --message="Deploy from GitHub Actions" --alias="pr-${{ github.event.number }}" --site=$NETLIFY_SITE_ID --json > deploy.json
           DEPLOY_URL=$(jq -r '.deploy_url' deploy.json)
           echo "deploy_url=$DEPLOY_URL" >> $GITHUB_OUTPUT
 

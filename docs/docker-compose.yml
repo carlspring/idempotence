@@ -1,10 +1,9 @@
-version: '3'
 services:
   serve:
     build:
       context: .
       dockerfile: ./Dockerfile
-    image: squidfunk/mkdocs-material:custom
+    image: idempotence-docs:zensical
     container_name: idempotence-docs
     working_dir: /workspace/docs
     volumes:
@@ -15,10 +14,8 @@ services:
     build:
       context: .
       dockerfile: ./Dockerfile
-    image: squidfunk/mkdocs-material:custom
+    image: idempotence-docs:zensical
     working_dir: /workspace/docs
-    command: [ "build" ]
+    command: [ "build", "--clean" ]
     volumes:
       - ../:/workspace
-    environment:
-      - DOCS_VERSION

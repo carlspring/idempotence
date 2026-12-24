@@ -139,6 +139,11 @@ jobs:
             -e "s|idempotence-core:[^\"]*\"|idempotence-core:${{ steps.determine_version.outputs.release_version }}\"|g" \
             -e "s|idempotence-gradle:[^\"]*\"|idempotence-gradle:${{ steps.determine_version.outputs.release_version }}\"|g" {} \;
 
+      - name: Update Docs Version to Release Version
+        run: |
+          sed -i -E 's|^version = ".*"$|version = "${{ steps.determine_version.outputs.release_version }}"|' docs/zensical.toml
+          docs/check-version.sh "${{ steps.determine_version.outputs.release_version }}"
+
       - name: Commit Release Version
         id: commit_release
         run: |
@@ -179,6 +184,11 @@ jobs:
           find idempotence-gradle-integration-tests -name "build.gradle.kts" -exec sed -i \
             -e "s|idempotence-core:[^\"]*\"|idempotence-core:${{ steps.determine_next_version.outputs.next_development_version }}\"|g" \
             -e "s|idempotence-gradle:[^\"]*\"|idempotence-gradle:${{ steps.determine_next_version.outputs.next_development_version }}\"|g" {} \;
+
+      - name: Update Docs Version to Next Development Version
+        run: |
+          sed -i -E 's|^version = ".*"$|version = "${{ steps.determine_next_version.outputs.next_development_version }}"|' docs/zensical.toml
+          docs/check-version.sh "${{ steps.determine_next_version.outputs.next_development_version }}"
 
       - name: Commit Next Development Version
         run: |
