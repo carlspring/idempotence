@@ -43,6 +43,7 @@ logs/
 lib/*
 .idea
 
-# mkdocs
+# docs (Zensical)
 site/
+.cache/
 __pycache__/
