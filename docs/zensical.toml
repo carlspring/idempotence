@@ -11,7 +11,7 @@ docs_dir = "content"
 # The project version shown in the header and in the code examples.
 # Keep this in sync with the version in the root pom.xml: the release workflow
 # updates both, and the build fails if they differ (see check-version.sh).
-version = "1.0.2"
+version = "1.0.3-SNAPSHOT"
 
 [project.theme]
 variant = "classic"
