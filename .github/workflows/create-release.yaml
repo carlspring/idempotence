@@ -19,6 +19,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      release_version: ${{ steps.determine_version.outputs.release_version }}
     env:
       MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
       MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
@@ -194,3 +196,15 @@ jobs:
         run: |
           git commit -am "Prepare for next development iteration"
           git push origin HEAD:${{ github.ref }}
+
+  deploy-docs:
+    # Publish the release docs here: the GitHub release created above uses the
+    # GITHUB_TOKEN, so it doesn't trigger a 'release' event in other workflows.
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-docs.yaml
+    with:
+      ref: ${{ needs.release.outputs.release_version }}

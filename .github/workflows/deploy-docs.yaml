@@ -1,41 +1,69 @@
 name: Deploy Docs Site
 
+# Publishes the documentation of a release to GitHub Pages, so that the site
+# always shows the released version (pull requests get Netlify previews with
+# the snapshot version instead, see deploy-docs-pr.yaml).
+#
+# * create-release.yaml calls this workflow after a release. A 'release' or
+#   tag 'push' trigger can't be used: events created with the GITHUB_TOKEN
+#   don't start other workflows, and the github-pages environment only allows
+#   deployments from master.
+# * Run it manually to republish a release (e.g. the latest one).
+
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - 'docs/**'
-      - '.github/workflows/deploy-docs.yaml'
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The release tag to publish'
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'The release tag to publish (defaults to the latest release)'
+        required: false
+        type: string
 
 permissions:
+  contents: read
   pages: write      # to deploy to Pages
   id-token: write   # to verify the deployment originates from an appropriate source
 
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout repository
+      - name: Determine release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ -z "$REF" ]; then
+            REF=$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName)
+          fi
+          echo "Publishing the docs of release: $REF"
+          echo "tag=$REF" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
 
       - name: Check docs version
-        # On releases, the docs must show the released version (the tag).
-        run: docs/check-version.sh ${{ github.event.release.tag_name }}
+        # The docs must show the released version (the tag).
+        run: docs/check-version.sh "${{ steps.tag.outputs.tag }}"
 
       - name: Build docs
         working-directory: docs
         run: docker compose run --rm build
-
-      - name: Create tar archive of site
-        working-directory: docs
-        run: |
-          tar -cf site.tar -C site .
 
       - name: Upload artifact for GitHub Pages
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -45,4 +73,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-
